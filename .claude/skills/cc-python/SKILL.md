@@ -20,7 +20,7 @@ functions above the complexity threshold.
 
 ## Steps
 
-1. Identify Python source directories in the project. The tool skips the folders on the [skip list](references/skip-list.md) and follows symlinked folders by the [symlink rule](references/symlinked-folders.md). It names each skipped folder it found on a last `Skipped N folder(s):` line; if that line names a folder holding real source, report it. A folder marked `(already scanned)` was scanned once and is not lost source.
+1. Identify Python source directories in the project. The tool looks only at the [files in scope](references/files-in-scope.md), the files git would commit less the choice file's exclusions, and follows symlinked folders by the [symlink rule](references/symlinked-folders.md). If source you expected is missing, check `.gitignore` and `exclude` in `quality-gates.json`. A last `Skipped N folder(s):` line names folders marked `(already scanned)`: each was scanned once and is not lost source.
 2. Run:
    ```bash
    cc-check <dirs> --threshold 8 --format text
@@ -30,7 +30,7 @@ functions above the complexity threshold.
    If the repo has a CC baseline (e.g. `cc-baseline.json`), add `--baseline <file>`: it then fails only on new or worse functions.
    Do not substitute `ruff --select C901`: ruff skips `and`/`or` and comprehension clauses and scores lower than radon, which CRAP also uses
 3. Report all flagged functions with file, line, CC score
-4. For each violation propose a concrete refactor: extract named sub-functions, replace long if/elif chains with dispatch dicts, simplify nested loops
+4. For each violation propose a concrete refactor by the [fix order](../standards/principles/fix-order.md); replace long if/elif chains with dispatch dicts
 
 ## Adopting the gate in a repo with existing debt
 
@@ -57,9 +57,9 @@ Baseline keys follow the [baseline ratchet](references/baseline-ratchet.md) and 
 ## Architectural constraints — apply when writing new Python in this session
 
 - Maximum CC: 8 (agent ceiling)
-- Deconstruct before implementing: identify branching paths first, extract each into a named helper before writing the main function body
+- Write the function, then apply the [fix order](../standards/principles/fix-order.md) if it fails the gate
 - Flatten conditionals: dispatch dicts over long `if/elif` chains, early `return` over nested branches
-- One loop level: extract the body of a nested loop into a named function
+- One loop level: flatten a nested loop with an early `continue` or a comprehension
 
 ## Dependencies
 
